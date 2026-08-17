@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Two-layer Solana learning project:
 
-1. **On-chain program** (`programs/piczasol/`) — Anchor/Rust program that logs trade events. Single instruction: `log_trade(action: String, amount: u64)` emits `TradeEvent` with no persistent state.
+1. **On-chain program** (`programs/piczasol/`) — Anchor/Rust program that logs trade events. Single instruction: `log_trade(action: String, amount: u64)` validates `action` (1..=32 bytes), reads `Clock`, and emits `TradeEvent` (executor, action, amount, slot, timestamp) with no persistent state.
 2. **Telegram bot** (`app/bot/`) — TypeScript client using grammy + `@solana/web3.js`. Connects to **localnet** for on-chain operations and **mainnet** (Jupiter HTTP) for `/swap` and `/price`.
 
 Program ID: `3H3oYzm7JhtMajFT7EvbZtKDBLokzpsicrabbQH8QEp4`
@@ -41,7 +41,7 @@ solana-test-validator
 
 `scripts/build-program.sh` resolves this by temporarily renaming `rust-toolchain.toml` aside before calling `cargo-build-sbf --arch v3`, then restoring it. Always use `yarn program:build` (or the script directly) — never call `anchor build` or `cargo build-sbf` directly.
 
-Rust tests load the binary via `include_bytes!("../../../target/deploy/piczasol.so")` — build must succeed before `cargo test`.
+Rust tests load the **LiteSVM** binary via `include_bytes!("../../../target/deploy/piczasol-litesvm.so")` (SBPF v0). Deploy uses `target/deploy/piczasol.so` (SBPF v3). Both are produced by `yarn program:build` — build must succeed before `cargo test`.
 
 ## Architecture: bot services
 
