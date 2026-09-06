@@ -4,6 +4,7 @@
     "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
     "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check",
     "bot:dev": "tsx app/bot/index.ts",
+    "web:dev": "tsx app/server.ts",
     "program:build": "./scripts/build-program.sh",
     "program:deploy": "solana program deploy target/deploy/piczasol.so --program-id target/deploy/piczasol-keypair.json --url localhost"
   },

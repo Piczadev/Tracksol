@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrackSol — Solana Intelligence & Trading Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            solana: {
+              purple: '#9945FF',
+              green: '#14F195',
+              dark: '#0e0f14',
+              card: '#161822',
+              cardBorder: '#232738',
+              accent: '#8034eb'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1a1033 0%, #0a0b0e 60%);
+      min-height: 100vh;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .glass {
+      background: rgba(22, 24, 34, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-glow:hover {
+      border-color: rgba(153, 69, 255, 0.4);
+      box-shadow: 0 0 20px rgba(153, 69, 255, 0.15);
+    }
+    .glow-green {
+      box-shadow: 0 0 15px rgba(20, 241, 149, 0.2);
+    }
+    .glow-purple {
+      box-shadow: 0 0 15px rgba(153, 69, 255, 0.2);
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased p-4 md:p-8">
+  <div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- TOP NAV / HEADER -->
+    <header class="glass rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-solana-purple to-solana-green flex items-center justify-center shadow-lg">
+          <svg class="w-6 h-6 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-solana-green bg-clip-text text-transparent">TrackSol</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-solana-purple/20 text-solana-purple border border-solana-purple/40 font-medium font-mono">v1.0 Demo</span>
+          </div>
+          <p class="text-xs text-slate-400">Solana OSINT Tracking & Jupiter Trading Engine</p>
+        </div>
+      </div>
+
+      <!-- Network & Bot Badges -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="localnet-status-dot"></span>
+          <span class="text-slate-400">Localnet RPC:</span>
+          <span class="font-mono text-emerald-400" id="localnet-url">http://127.0.0.1:8899</span>
+        </div>
+
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs">
+          <span class="w-2 h-2 rounded-full bg-solana-purple animate-pulse"></span>
+          <span class="text-slate-400">Mainnet:</span>
+          <span class="font-mono text-solana-purple">Jupiter v6</span>
+        </div>
+
+        <button id="btn-refresh-status" onclick="loadStatus()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 transition border border-slate-700 text-xs flex items-center gap-1.5 font-medium cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          Refrescar
+        </button>
+      </div>
+    </header>
+
+    <!-- STATUS OVERVIEW CARDS -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <!-- Card 1: Bot Wallet -->
+      <div class="glass rounded-2xl p-5 relative overflow-hidden">
+        <div class="text-xs text-slate-400 font-medium mb-1 flex items-center justify-between">
+          <span>OPERATOR WALLET</span>
+          <span class="text-slate-500 font-mono text-[10px]" id="wallet-copy-btn" onclick="copyWallet()" style="cursor:pointer;">Copiar 📋</span>
+        </div>
+        <div class="font-mono text-sm font-bold text-slate-200 truncate" id="bot-wallet">Cargando...</div>
+        <div class="mt-2 text-xs text-slate-400">Anchor signer: <span class="font-mono text-emerald-400" id="bot-balance">-- SOL</span></div>
+      </div>
+
+      <!-- Card 2: Tracked Count -->
+      <div class="glass rounded-2xl p-5">
+        <div class="text-xs text-slate-400 font-medium mb-1">WALLETS MONITOREADAS</div>
+        <div class="text-2xl font-black text-white flex items-baseline gap-2">
+          <span id="stat-tracked-count">0</span>
+          <span class="text-xs text-slate-400 font-normal">activas (persisted)</span>
+        </div>
+        <div class="mt-2 text-xs text-emerald-400 flex items-center gap-1">
+          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+          Sincronizado con Telegram
+        </div>
+      </div>
+
+      <!-- Card 3: Anchor Program -->
+      <div class="glass rounded-2xl p-5">
+        <div class="text-xs text-slate-400 font-medium mb-1">PROGRAMA ON-CHAIN (ANCHOR)</div>
+        <div class="font-mono text-xs font-bold text-solana-purple truncate" id="stat-program-id">3H3o...Ep4</div>
+        <div class="mt-2 text-xs text-slate-400">Instrucción: <span class="font-mono text-slate-300">log_trade(action, u64)</span></div>
+      </div>
+
+      <!-- Card 4: SOL Price Jupiter -->
+      <div class="glass rounded-2xl p-5 relative overflow-hidden bg-gradient-to-br from-solana-card via-solana-card to-solana-purple/10">
+        <div class="text-xs text-slate-400 font-medium mb-1 flex items-center justify-between">
+          <span>SOLANA PRICE (JUPITER)</span>
+          <span class="text-[10px] text-solana-green font-mono">Live</span>
+        </div>
+        <div class="text-2xl font-black text-solana-green font-mono" id="sol-price-usd">$ --.--</div>
+        <div class="mt-2 text-xs text-slate-400">Fuente: <span class="font-mono text-slate-400">lite-api.jup.ag</span></div>
+      </div>
+    </div>
+
+    <!-- MAIN DASHBOARD GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- LEFT COLUMN: WALLET TRACKER & ANCHOR TEST (5 cols) -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- 1. Live Wallet Tracker -->
+        <div class="glass rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">📡</span>
+              <h2 class="font-bold text-slate-100">Live Wallet Tracker</h2>
+            </div>
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400" id="tracker-badge">0 Wallets</span>
+          </div>
+
+          <!-- Add Wallet Form -->
+          <form id="form-track-wallet" onsubmit="handleTrackWallet(event)" class="space-y-2">
+            <label class="text-xs text-slate-400 block">Añadir Solana Address a monitorear:</label>
+            <div class="flex gap-2">
+              <input type="text" id="track-address-input" required placeholder="Ej. 4BAZnDP8XfE2dQ7HSYLDkk2cN19QepwihnUruSVfbLqT" 
+                class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-solana-purple transition" />
+              <button type="submit" class="px-4 py-2 bg-gradient-to-r from-solana-purple to-solana-accent hover:opacity-90 transition rounded-xl text-xs font-semibold text-white flex items-center gap-1 cursor-pointer">
+                Track
+              </button>
+            </div>
+          </form>
+
+          <!-- Wallets List -->
+          <div class="space-y-2 max-h-60 overflow-y-auto pr-1" id="tracked-wallets-list">
+            <div class="text-xs text-slate-500 text-center py-4">No hay wallets registradas aún.</div>
+          </div>
+        </div>
+
+        <!-- 2. Anchor On-Chain Trade Logger -->
+        <div class="glass rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">⚓</span>
+              <h2 class="font-bold text-slate-100">Anchor Trade Logger</h2>
+            </div>
+            <span class="text-xs text-solana-green font-mono bg-solana-green/10 border border-solana-green/30 px-2 py-0.5 rounded">log_trade</span>
+          </div>
+          <p class="text-xs text-slate-400">Emite un evento on-chain <code class="font-mono text-slate-200">TradeEvent</code> en Localnet firmado por la bot wallet.</p>
+
+          <form id="form-log-trade" onsubmit="handleLogTrade(event)" class="space-y-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Acción (ej: BUY_SOL, ARB_V1, SWAP):</label>
+              <input type="text" id="trade-action-input" value="BUY_SOL" maxlength="32" required
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-solana-green transition" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Monto (u64 / lamports o unidades):</label>
+              <input type="number" id="trade-amount-input" value="1000000" min="0" required
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-solana-green transition" />
+            </div>
+            <button type="submit" id="btn-submit-trade" class="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 transition rounded-xl text-xs font-bold text-black flex items-center justify-center gap-2 cursor-pointer shadow-lg">
+              <span>🚀 Emitir Trade Event On-Chain</span>
+            </button>
+          </form>
+
+          <div id="trade-result" class="hidden p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-mono space-y-1">
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: OSINT ANALYZER & JUPITER SWAPS (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 1. OSINT Wallet Analyzer -->
+        <div class="glass rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🔍</span>
+              <h2 class="font-bold text-slate-100">Wallet OSINT & Counterparty Analyzer</h2>
+            </div>
+            <button onclick="downloadCSV()" id="btn-export-csv" class="text-xs px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 transition border border-slate-700 text-slate-200 flex items-center gap-1 font-medium cursor-pointer">
+              📥 Exportar CSV
+            </button>
+          </div>
+
+          <div class="flex gap-2">
+            <input type="text" id="analyze-address-input" placeholder="Ingresa Solana Address a inspeccionar..."
+              class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-solana-purple transition" />
+            <button onclick="handleAnalyze()" id="btn-run-analyze" class="px-5 py-2 bg-solana-purple hover:bg-solana-purple/90 transition rounded-xl text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer">
+              Analizar
+            </button>
+          </div>
+
+          <!-- Analysis Results Display -->
+          <div id="analyze-results-container" class="space-y-3">
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 text-xs text-slate-400 text-center">
+              Haz clic en "Analizar" o selecciona una wallet para inspeccionar transacciones y contrapartes.
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Jupiter Market & Swap Quote Calculator -->
+        <div class="glass rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🪐</span>
+              <h2 class="font-bold text-slate-100">Jupiter Market & Swap Quoter</h2>
+            </div>
+            <span class="text-xs font-mono text-solana-purple bg-solana-purple/10 border border-solana-purple/30 px-2 py-0.5 rounded">Mainnet Live</span>
+          </div>
+
+          <!-- Quick Tokens Pill Selector -->
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="text-slate-400 self-center">Tokens populares:</span>
+            <button onclick="selectToken('USDC', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-slate-200">USDC</button>
+            <button onclick="selectToken('BONK', 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-slate-200">BONK</button>
+            <button onclick="selectToken('JUP', 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-slate-200">JUP</button>
+            <button onclick="selectToken('RAY', '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-slate-200">RAY</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Price Checker -->
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
+              <div class="text-xs font-semibold text-slate-300">Consultar Precio USD</div>
+              <div class="space-y-2">
+                <input type="text" id="price-mint-input" value="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" placeholder="Token Mint Address..."
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-100" />
+                <button onclick="handleCheckPrice()" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 transition border border-slate-600 rounded-lg text-xs font-medium text-slate-200">
+                  Ver Precio USD
+                </button>
+              </div>
+              <div id="price-result-box" class="text-xs font-mono text-slate-300 pt-1">
+                USDC: <span class="text-solana-green font-bold">$1.00</span>
+              </div>
+            </div>
+
+            <!-- Swap Quote Estimator -->
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
+              <div class="text-xs font-semibold text-slate-300">Cotizador de Swap (SOL → Token)</div>
+              <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                  <input type="number" id="swap-amount-sol" value="1.0" step="0.1" min="0.01" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-100" />
+                  <span class="text-xs text-slate-400 font-mono">SOL →</span>
+                  <input type="text" id="swap-output-mint" value="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-100" />
+                </div>
+                <button onclick="handleGetQuote()" class="w-full py-1.5 bg-gradient-to-r from-solana-purple to-solana-green text-black font-bold transition rounded-lg text-xs hover:opacity-90">
+                  Calcular Cotización
+                </button>
+              </div>
+              <div id="swap-quote-box" class="text-xs font-mono text-slate-300 pt-1">
+                Presiona "Calcular Cotización" para consultar rutas en Jupiter.
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-800/80">
+      TrackSol • Localnet Anchor & Mainnet Jupiter Intelligence • Telegram Bot: <a href="https://t.me/Elalfamachobot" target="_blank" class="text-solana-purple hover:underline">@Elalfamachobot</a>
+    </footer>
+
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

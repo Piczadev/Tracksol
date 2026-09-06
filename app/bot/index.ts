@@ -33,7 +33,7 @@ import {
 } from "./services/store";
 import { analyzePatterns } from "./services/analyzer";
 
-loadEnv({ path: resolve(process.cwd(), "app/.env"), quiet: true });
+loadEnv({ path: resolve(process.cwd(), "app/.env"), override: true, quiet: true });
 
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
 if (!token) {
